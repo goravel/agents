@@ -82,8 +82,8 @@ when its reply arrives; pass that link verbatim.
 - The reply is one line: the absolute worktree path, wherever it landed. Keep it as `WORKTREE_DIR` and
   use it as given. A reply starting `setup: failed` → report that line and stop; never build a path or a
   branch yourself.
-- Keep it all: this flow removes nothing. `setup` owns the checkout and the worktree, and a later run
-  reuses them.
+- Keep it all: this flow removes nothing. `setup` owns the checkout and the worktree, and a later PR run
+  on the same branch reuses that worktree directly.
 - Resolve the base branch and read the diff. `setup` refreshed every `origin/*` branch, so
   `origin/$BASE_BRANCH` resolves:
 

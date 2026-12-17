@@ -72,10 +72,10 @@ Check out the PR into a worktree and gather everything the review needs.
   branch yourself.
 - Keep it all: this flow removes nothing. `setup` keeps the shared checkout and puts each run's worktree
   under `/tmp` — `/tmp/<owner>-<repo>-<TS>`, never beside the checkout — one per run, except on a pull
-  request whose branch is ahead of the PR head: there it hands back the earlier run's worktree, so that
-  work is continued where it stands. Either way the reviewed tree can hold commits the PR head does not,
-  which the `PR_HEAD` ≠ `HEAD_SHA` line below covers; the range gate, never this line, decides whether the
-  last reviewed head is still present.
+  request whose branch already has a worktree: there it hands back that worktree, so the session reuses it
+  directly, fast-forwarding a behind branch to the PR head. Either way the reviewed tree can hold commits
+  the PR head does not, which the `PR_HEAD` ≠ `HEAD_SHA` line below covers; the range gate, never this
+  line, decides whether the last reviewed head is still present.
 - Resolve the head, the base branch and the bot login, and fetch the conversation and PR body
   (read-only; every list call uses `--paginate`):
 
