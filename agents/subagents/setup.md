@@ -47,10 +47,10 @@ the work in the worktree.
   and the predictable path goes to whichever process creates it first.
 - **A pull request on a branch other than `master` or `main` reuses an existing worktree on that branch.**
   When a `/tmp/<owner>-<repo>-<TS>` holds the PR's branch at its tip and can be claimed, the run returns
-  that path directly. A branch behind the PR head is fast-forwarded in that tree to the PR head only when
-  the tree is clean; a dirty behind tree gets a fresh `<TS>` worktree. A branch ahead of it stays where it
-  stands. A live claim or a `master`/`main` branch builds a fresh `<TS>` worktree instead. The shared
-  checkout is never that worktree.
+  that path directly. A branch behind or equal to the PR head is fast-forwarded in that tree to the PR
+  head only when the tree is clean; a dirty one gets a fresh `<TS>` worktree. A branch ahead of it stays
+  where it stands. A live claim or a `master`/`main` branch builds a fresh `<TS>` worktree instead. The
+  shared checkout is never that worktree.
 - **Every worktree is claimed by a sibling `<path>.claim` directory**, outside the tree, so a live claim
   stops a second run from being handed the same one. A run releases its claim when it ends and keeps it
   fresh while it works, so the next run continues in that tree at once; a claim left by a run that never
@@ -236,7 +236,7 @@ branch_name() {
 
 # The newest worktree under the root that still holds this branch at its tip, so a PR run on this branch
 # reuses the tree an earlier run worked in, whether its branch is behind, equal, or ahead of the PR head.
-# A behind branch reuses only a clean tree; ahead or equal keeps a dirty tree as it stands, since a run
+# Behind or equal reuses only a clean tree; ahead keeps a dirty tree as it stands, since a run
 # commits each phase and anything left is an interrupted run's edits. Empty when none does: the shared
 # checkout, a worktree on another branch, one not at the branch tip, and one outside the root in either
 # spelling are never reused.
@@ -413,7 +413,7 @@ nothing on stderr either.
 - **A pull request starts at its head**, never at the checkout's local branch. Its branch is created from
   `refs/pull/<n>/head`; an existing local branch reuses the newest `/tmp` worktree holding that branch at
   its tip when the branch is not `master` or `main`. A live claim builds a fresh worktree instead, and so
-  does a behind branch whose tree is dirty. Behind or equal is fast-forwarded to the PR head, ahead is
+  does a dirty tree on a behind or equal branch. Behind or equal is fast-forwarded to the PR head, ahead is
   kept where it stands, and diverged fails the run. A same-repository PR keeps `headRefName`, so the run's
   push updates it; a fork PR keeps `pr-<n>-<TS>`, which the write flows refuse; an issue link keeps
   `issue-<n>-<TS>`.
