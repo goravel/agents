@@ -334,12 +334,13 @@ if [ "$KIND" = pull ]; then
       master|main) ;;
       *) REUSED=$(reusable_worktree "$WT_BRANCH") ;;
     esac
-    if [ -n "$REUSED" ] && claim_worktree "$REUSED"; then
+    if [ -n "$REUSED" ] && { [ -z "$BEHIND" ] || [ -z "$(git -C "$REUSED" status --porcelain)" ]; } \
+      && claim_worktree "$REUSED"; then
       WT_DIR="$REUSED"
       WT_CLAIMED=1
       if [ -n "$BEHIND" ]; then
         git -C "$WT_DIR" merge --ff-only "$HEAD_REF" >/dev/null 2>&1 \
-          || setup_fail "cannot fast-forward reused worktree $WT_DIR to PR #$NUM"
+          || { rmdir "$WT_DIR.claim" 2>/dev/null; setup_fail "cannot fast-forward reused worktree $WT_DIR to PR #$NUM"; }
       fi
     elif [ -n "$BEHIND" ]; then
       # --force lets it be checked out beside a live run's worktree that still holds it, and the
