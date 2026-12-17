@@ -45,11 +45,11 @@ the work in the worktree.
   commits, and branches. macOS resolves it to `/private/tmp`, so the returned path may show either.
 - **Only one run owns a path.** `/tmp` is OS-managed: a long-idle run's uncommitted files may be cleaned,
   and the predictable path goes to whichever process creates it first.
-- **A pull request ahead of its PR head continues an earlier run.** When its branch already carries
-  commits the PR head lacks, the run reuses the newest `/tmp/<owner>-<repo>-<TS>` still holding that
-  branch at its tip, so it finishes the commits those runs left. A run commits each phase, so that tree is
-  normally clean; files it holds are an interrupted run's. This is the only case where the returned path
-  is not this run's `<TS>`, and the shared checkout is never that worktree.
+- **A pull request on a branch other than `master` or `main` reuses an existing worktree on that branch.**
+  When a `/tmp/<owner>-<repo>-<TS>` holds the PR's branch at its tip and can be claimed, the run returns
+  that path directly. A branch behind the PR head is fast-forwarded in that tree to the PR head; a branch
+  ahead of it stays where it stands. A live claim or a `master`/`main` branch builds a fresh `<TS>`
+  worktree instead. The shared checkout is never that worktree.
 - **Every worktree is claimed by a sibling `<path>.claim` directory**, outside the tree, so a live claim
   stops a second run from being handed the same one. A run releases its claim when it ends and keeps it
   fresh while it works, so the next run continues in that tree at once; a claim left by a run that never
@@ -233,11 +233,11 @@ branch_name() {
   esac
 }
 
-# The newest worktree under the root that still holds this branch at its tip, so a run continuing an
-# earlier run's work finds its commits in the tree those runs worked in. Dirtiness is not a criterion: a
-# run commits each phase, so anything left is an interrupted run's edits, handed over as they stand. Empty
-# when none does: the shared checkout, a worktree on another branch, one not at the branch tip, and one
-# outside the root in either spelling are never reused.
+# The newest worktree under the root that still holds this branch at its tip, so a PR run on this branch
+# reuses the tree an earlier run worked in, whether its branch is behind, equal, or ahead of the PR head.
+# Dirtiness is not a criterion: a run commits each phase, so anything left is an interrupted run's edits,
+# handed over as they stand. Empty when none does: the shared checkout, a worktree on another branch, one
+# not at the branch tip, and one outside the root in either spelling are never reused.
 reusable_worktree() {
   HOLDERS=$(git -C "$REPO_DIR" worktree list --porcelain 2>/dev/null \
     | awk -v want="branch refs/heads/$1" '$1 == "worktree" { p = substr($0, 10); next } $0 == want { print p }')
@@ -319,30 +319,38 @@ if [ "$KIND" = pull ]; then
   if git -C "$REPO_DIR" show-ref --verify --quiet "refs/heads/$WT_BRANCH"; then
     # The branch is already here — a re-run on the same PR, or work an earlier run left behind. Read the
     # PR head against it: the PR head contains it (behind or equal) is fast-forwarded to the PR head; it
-    # contains the PR head (ahead only) is work the PR has not taken yet and is continued where it stands;
+    # contains the PR head (ahead only) is work the PR has not taken yet and is kept where it stands;
     # commits on both sides have diverged, and a push from here would not be a fast-forward.
+    BEHIND=
     if git -C "$REPO_DIR" merge-base --is-ancestor "refs/heads/$WT_BRANCH" "$HEAD_REF"; then
-      # --force lets it be checked out beside an earlier run's worktree that still holds it, and the
+      BEHIND=1
+    elif ! git -C "$REPO_DIR" merge-base --is-ancestor "$HEAD_REF" "refs/heads/$WT_BRANCH"; then
+      setup_fail "local branch $WT_BRANCH has diverged from PR #$NUM"
+    fi
+    # An existing worktree on the same branch is used directly: the newest /tmp worktree holding the
+    # branch at its tip that this run can claim. master and main never reuse one.
+    REUSED=
+    case "$WT_BRANCH" in
+      master|main) ;;
+      *) REUSED=$(reusable_worktree "$WT_BRANCH") ;;
+    esac
+    if [ -n "$REUSED" ] && claim_worktree "$REUSED"; then
+      WT_DIR="$REUSED"
+      WT_CLAIMED=1
+      if [ -n "$BEHIND" ]; then
+        git -C "$WT_DIR" merge --ff-only "$HEAD_REF" >/dev/null 2>&1 \
+          || setup_fail "cannot fast-forward reused worktree $WT_DIR to PR #$NUM"
+      fi
+    elif [ -n "$BEHIND" ]; then
+      # --force lets it be checked out beside a live run's worktree that still holds it, and the
       # fast-forward carries it to the PR head. Nothing is moved back and nothing is removed.
       git -C "$REPO_DIR" worktree add --force "$WT_DIR" "$WT_BRANCH" >/dev/null 2>&1 \
         || setup_fail "worktree add $WT_DIR failed"
       git -C "$WT_DIR" merge --ff-only "$HEAD_REF" >/dev/null 2>&1 \
         || setup_fail "local branch $WT_BRANCH has diverged from PR #$NUM"
-    elif git -C "$REPO_DIR" merge-base --is-ancestor "$HEAD_REF" "refs/heads/$WT_BRANCH"; then
-      # Ahead of the PR head: the earlier run committed work the PR has not taken. The worktree holding
-      # those commits is reused exactly as it stands — no merge, no reset, no inspection of a merge or
-      # rebase it left half-done. A live claim means another run holds it, and then this run attaches the
-      # branch in its own worktree.
-      REUSED=$(reusable_worktree "$WT_BRANCH")
-      if [ -n "$REUSED" ] && claim_worktree "$REUSED"; then
-        WT_DIR="$REUSED"
-        WT_CLAIMED=1
-      else
-        git -C "$REPO_DIR" worktree add --force "$WT_DIR" "$WT_BRANCH" >/dev/null 2>&1 \
-          || setup_fail "worktree add $WT_DIR failed"
-      fi
     else
-      setup_fail "local branch $WT_BRANCH has diverged from PR #$NUM"
+      git -C "$REPO_DIR" worktree add --force "$WT_DIR" "$WT_BRANCH" >/dev/null 2>&1 \
+        || setup_fail "worktree add $WT_DIR failed"
     fi
   else
     git -C "$REPO_DIR" worktree add "$WT_DIR" -b "$WT_BRANCH" "$HEAD_REF" >/dev/null 2>&1 \
@@ -380,9 +388,9 @@ printf '%s\n' "$WT_DIR"
 
 Success is one line: the absolute worktree path, nothing else — never the branch, the base branch, or
 the checkout path. Failure is one line, `setup: failed — <reason>`, and no path: never print one the
-script did not return. A pull-request run that continues earlier work returns the worktree that work left
-behind, so the path can be one an earlier run created; it is still the whole answer — no note that it was
-reused, nothing on stderr either.
+script did not return. A pull-request run that reuses an earlier run's worktree returns that worktree, so
+the path can be one an earlier run created; it is still the whole answer — no note that it was reused,
+nothing on stderr either.
 
 ## Rules
 
@@ -400,10 +408,11 @@ reused, nothing on stderr either.
   use. Anything else leaves it untouched; the worktree is still built from the last fetched `origin/<base>`
   or `refs/pull/<n>/head`.
 - **A pull request starts at its head**, never at the checkout's local branch. Its branch is created from
-  `refs/pull/<n>/head`; an existing branch behind that head is fast-forwarded to it, one ahead of it is an
-  earlier run's work and is reused where it stands, and one that has diverged fails the run — a push from
-  here would not be a fast-forward. A same-repository PR keeps `headRefName`, so the run's push updates it;
-  a fork PR keeps `pr-<n>-<TS>`, which the write flows refuse; an issue link keeps `issue-<n>-<TS>`.
+  `refs/pull/<n>/head`; an existing local branch reuses the newest `/tmp` worktree holding that branch at
+  its tip when the branch is not `master` or `main`. A live claim builds a fresh worktree instead. Behind
+  or equal is fast-forwarded to the PR head, ahead is kept where it stands, and diverged fails the run. A
+  same-repository PR keeps `headRefName`, so the run's push updates it; a fork PR keeps `pr-<n>-<TS>`,
+  which the write flows refuse; an issue link keeps `issue-<n>-<TS>`.
 - **A repository link starts on a fresh `run-<TS>` from the repository's default branch.** The default is
   read, never assumed: `remote set-head origin --auto` refreshes `origin/HEAD` from the remote, and that
   symref counts while it names an `origin/*` ref the checkout has — otherwise
