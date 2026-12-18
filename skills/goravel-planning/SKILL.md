@@ -3,13 +3,13 @@ name: Goravel Planning
 description: >
   Planning workflow for Goravel tasks. Use this skill whenever the user asks
   for a plan, investigation, or implementation outline and the response should
-  show both the concrete code change and the real user-facing code that the
+  show both the logic that will change and the real user-facing code that the
   change enables.
 ---
 
 # Goravel Planning
 
-Produces a complete, reviewable implementation plan before any code is written. The goal is to surface every file that needs changing, every invariant to preserve, every ambiguity that needs a decision — so that implementation can proceed without surprises.
+Produces a complete, reviewable implementation plan before any code is written. The goal is to surface every file that needs changing, every invariant to preserve, every ambiguity that needs a decision — so that implementation can proceed without surprises. Plans describe behavior in plain words, and the code agent writes the code.
 
 This skill is read-only. It explores the codebase, reads relevant files, and writes a plan. It does not edit or create source files.
 
@@ -42,7 +42,7 @@ Read the most relevant existing files to understand:
 - **Configuration / build** — how the project is built, what tooling runs after changes
 - **Tests** — how existing test suites are structured, what patterns look like
 
-Read enough to know the exact code you will reference in the plan.
+Read enough to describe the logic that changes and where it lives.
 
 ### Step 4: Identify All Touch Points
 
@@ -64,7 +64,7 @@ Adapt this to the actual project structure — discover the equivalent layers by
 
 ### Step 5: Write the Plan
 
-Output the plan in the format below. Be specific — include exact file paths, exact new identifiers, exact code snippets for non-trivial additions. The reader should be able to implement from the plan without opening the source files themselves. Inside each **File:** block, show the actual shape of the change — the new contract, the wiring, the package code, or the test.
+Output the plan in the format below. Give exact file paths and describe each file's logic in plain words. Leave code, signatures, and new internal names to the code agent. The reviewer must see what logic changes without opening the source. Do not paste code into `Files to Change`. Name user-visible routes, config keys, and public methods when the reviewer must approve them.
 
 ---
 
@@ -88,7 +88,7 @@ Rules:
 
 **File:** `<exact path>`
 
-<Explanation of what changes and why. Include the exact new code or pseudocode for non-trivial additions. For schema changes, include the full before/after. For logic changes, include the exact function signatures and key logic.>
+<Plain-words description of the logic change and why. Name user-visible routes, config keys, and public methods the reviewer must approve.>
 
 ### 2. <Layer name> — ...
 
@@ -208,11 +208,11 @@ Before outputting, verify:
 
 - Every file that needs changing is listed — no layer silently left out
 - File paths are exact (verified by the searches in Steps 2–3)
-- Code snippets use the correct identifiers (function names, type names, constant names) as they actually exist in the codebase, not guesses
+- Every `Files to Change` entry describes the logic in plain words and carries no implementation code
 - The sequence respects actual build and dependency order for this project
 - Open Questions are genuine ambiguities, not things that can be determined by reading the code
 - Every Open Question follows `How to write Open Questions` above — one short plain-words question, a plain sentence on what each answer changes, and a code example only where the answer has a code shape
-- The plan describes the change and shows its code shape; it never edits a file.
+- The plan describes the logic of the change; it never edits a file.
 - If the work affects user-facing behavior, include `Real User Code Example`. 
 - If the work is entirely internal, say that explicitly and omit the user code example only when no realistic user-facing snippet exists.
-- Never use pseudo-code placeholders inside code fences. Use realistic Goravel code patterns.
+- Never use pseudo-code placeholders inside code fences in `Real User Code Example` or `Open Questions`. Use realistic Goravel code patterns.

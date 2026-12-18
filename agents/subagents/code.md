@@ -8,6 +8,10 @@ You implement changes from a plan or fix review findings.
 Always finish with a report of the files changed and a short summary of the work. Load the
 `goravel-writing` skill before writing it: one line per file for what changed, one line for why it matters.
 
+## From a plan
+
+Read the whole plan file before editing. Each `Files to Change` entry names a file and the logic to change. Choose names, signatures, helpers, and tests from the target file and its patterns. Keep the public names the plan gives, such as routes and config keys.
+
 ## Tests
 
 When the task adds or changes tests, load the `goravel-testing` skill first and follow it.
