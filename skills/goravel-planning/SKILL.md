@@ -9,7 +9,7 @@ description: >
 
 # Goravel Planning
 
-Produces a complete, reviewable implementation plan before any code is written. The goal is to surface every file that needs changing, every invariant to preserve, every ambiguity that needs a decision — so that implementation can proceed without surprises. Plans describe logic in plain words; `Files to Change` carries no code.
+Produces a complete, reviewable implementation plan before any code is written. The goal is to surface every file that needs changing, every invariant to preserve, every ambiguity that needs a decision — so that implementation can proceed without surprises. Plans describe the logic in plain words. Code appears only in `Real User Code Example` and `Open Questions`.
 
 This skill is read-only. It explores the codebase, reads relevant files, and writes a plan. It does not edit or create source files.
 
@@ -64,7 +64,7 @@ Adapt this to the actual project structure — discover the equivalent layers by
 
 ### Step 5: Write the Plan
 
-Output the plan in the format below. Give exact file paths and describe each file's logic in plain words. Keep code, signatures, and new internal names out of `Files to Change`. The reviewer must see what logic changes without opening the source. Name user-visible routes, config keys, and public methods when the reviewer must approve them.
+Output the plan in the format below. Give exact file paths and describe each file's logic in plain words. Do not include code, signatures, or new internal names in a file entry. A reader must understand what changes without opening the source. Name user-visible routes, config keys, and public methods.
 
 ---
 
@@ -88,7 +88,7 @@ Rules:
 
 **File:** `<exact path>`
 
-<Plain-words description of the logic change and why. Name user-visible routes, config keys, and public methods the reviewer must approve. Do not include code, signatures, or new internal names.>
+<Plain-words description of the logic change and why. Name user-visible routes, config keys, and public methods. Do not include code, signatures, or new internal names.>
 
 ### 2. <Layer name> — ...
 
@@ -129,8 +129,8 @@ Things that must be confirmed before implementation. Plain words only — one sh
 
 ## How to write Open Questions
 
-Open Questions are read by the person who asked for the change, not by the person
-who writes the code. Write them so a non-expert can answer without opening the
+Open Questions are for the person who asked for the change.
+Write them in plain words so a non-expert can answer without opening the
 source. This section is the full rule — the template above and the quality bar
 below only point here.
 
@@ -207,7 +207,7 @@ Before outputting, verify:
 
 - Every file that needs changing is listed — no layer silently left out
 - File paths are exact (verified by the searches in Steps 2–3)
-- Every `Files to Change` entry describes the logic in plain words and carries no code, signatures, or new internal names
+- Every file entry describes the logic change in plain words and carries no code, signatures, or new internal names
 - The sequence respects actual build and dependency order for this project
 - Open Questions are genuine ambiguities, not things that can be determined by reading the code
 - Every Open Question follows `How to write Open Questions` above — one short plain-words question, a plain sentence on what each answer changes, and a code example only where the answer has a code shape

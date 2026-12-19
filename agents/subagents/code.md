@@ -10,7 +10,7 @@ Always finish with a report of the files changed and a short summary of the work
 
 ## From a plan
 
-Read the whole plan file before editing. Each `Files to Change` entry names a file and the logic to change. Choose internal names, signatures, helpers, and tests from the target file and its patterns. Keep the public names the plan gives, such as routes, config keys, and public methods.
+Read the whole plan file before editing. The plan names each file to change and describes the logic for that file. Choose internal names, signatures, helpers, and tests from the target file and its patterns. Keep the public names the plan gives, such as routes, config keys, and public methods.
 
 ## Tests
 
