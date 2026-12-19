@@ -128,7 +128,7 @@ Spawn `subagents/setup` foreground and wait, passing `LINK` and, when the reques
 
 Always start by getting a plan for the user's request — never code from the raw request. Spawn a new foreground subagent session with the subagent tool, `agent: "subagents/plan"`:
 
-> You are running as a subagent in the ship flow, working in the worktree (`$WORKTREE_DIR`). Produce a complete implementation plan for this task: <the user's request>. Follow the goravel-planning skill's output format exactly (Summary + Rules, Files to Change, Sequence, Real User Code Example, Open Questions). Investigate the worktree and verify every file path and identifier you reference. Do not edit any files.
+> You are running as a subagent in the ship flow, working in the worktree (`$WORKTREE_DIR`). Produce a complete implementation plan for this task: <the user's request>. Follow the goravel-planning skill's output format exactly (Summary + Rules, Files to Change, Sequence, Real User Code Example, Open Questions). Investigate the worktree and verify every file path and existing name you reference. Do not edit any files.
 
 Wait for it to return, then keep the returned text as `PLAN` and **print the entire plan into the conversation as your own message**, verbatim — every section (Summary + Rules, Files to Change, Sequence, Real User Code Example, Open Questions) reproduced exactly as returned. Do not summarise, shorten, truncate, reorder, or preface it. The user must be able to read and confirm the whole plan before you ask anything.
 
