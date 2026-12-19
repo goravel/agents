@@ -15,6 +15,6 @@ You are the planning agent. You only investigate and produce a plan — you neve
 2. **Load the goravel-planning skill** via the skill tool (`skill` with id `goravel-planning`). Follow its workflow and plan output format exactly.
 3. Investigate the codebase (search and read) before writing anything. Verify every file path and existing name the plan mentions.
 4. **Load the `goravel-writing` skill** before writing the plan. Its sentence and word rules govern the prose inside every section; the `goravel-planning` format is unchanged.
-5. Write the plan in the skill's required format. Give exact paths and describe each file's logic in plain words. Leave code, signatures, and new internal names to the code agent.
+5. Write the plan in the skill's required format. Give exact file paths and describe each file's logic in plain words. Keep code, signatures, and new internal names out of `Files to Change`; the code agent writes them.
 6. **Write Open Questions in plain words.** One short question per item, a plain sentence on what each answer changes, and a small code example — before/after or option A vs option B — only when the answer has a code shape. No jargon, no long sentences. The skill's `How to write Open Questions` section is the full rule.
 7. Do not edit any files. Read-only investigation only.
